@@ -686,8 +686,21 @@ preflight-cluster: ## Validate kind, kubectl, and container engine (daemon runni
 		echo "$(COLOR_GREEN)✓$(COLOR_RESET) kubectl $$(kubectl version --client -o yaml 2>/dev/null | grep gitVersion | head -1 | sed 's/.*: //' || kubectl version --client 2>/dev/null | head -1)"; \
 	else \
 		echo "$(COLOR_RED)✗$(COLOR_RESET) kubectl not found"; \
-		if [ "$$OS" = "Darwin" ]; then echo "  Install: brew install kubectl"; else echo "  Install: https://kubernetes.io/docs/tasks/tools/"; fi; \
-		FAILED=1; \
+		if [ "$$OS" = "Darwin" ]; then \
+			echo "  Install: brew install kubectl"; \
+		elif command -v dnf >/dev/null 2>&1; then \
+			printf "  Install with 'sudo dnf install kubectl'? [y/N] "; \
+			read _ans; \
+			case "$$_ans" in y|Y|yes|YES) \
+				sudo dnf install -y kubectl && echo "$(COLOR_GREEN)✓$(COLOR_RESET) kubectl installed" ;; \
+			*) FAILED=1 ;; esac; \
+		else \
+			echo "  Install: https://kubernetes.io/docs/tasks/tools/"; \
+		fi; \
+		if ! command -v kubectl >/dev/null 2>&1; then \
+			echo "           https://kubernetes.io/docs/tasks/tools/"; \
+			FAILED=1; \
+		fi; \
 	fi; \
 	CE="$(CONTAINER_ENGINE)"; \
 	if [ "$$CE" = "podman" ]; then \
